@@ -183,10 +183,11 @@ bool SessionRuntime::pool_park(int b, bool yield, bool* failed, int requester) {
     // slot's park is outside the RAM tier's byte budget, so only the mode keeps it out of RAM here.
     const bool stream_park = park_prefers_stream();
     const bool merge_solo = b == 0 && slot0_solo() && solo_adapter() == adapter;
+    const bool allow_ram = conversations->enabled() || o.conversation_cache_untiered;
     basalt::core::Admission ram_why;
-    bool to_ram = keep && !stream_park && slot_park_fits(est, cks, merge_solo, warm_credit) &&
+    bool to_ram = keep && !stream_park && allow_ram && slot_park_fits(est, cks, merge_solo, warm_credit) &&
         capture_admit(est - std::min(est, warm_credit) + park_prefault_inflight_bytes(), floor, &ram_why);
-    if (keep && !stream_park && !to_ram) {
+    if (keep && !stream_park && allow_ram && !to_ram) {
         shed_park_pool();
         to_ram = slot_park_fits(est, cks, merge_solo) && capture_admit_shedding(est + park_prefault_inflight_bytes(), floor, &ram_why);
     }
